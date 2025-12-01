@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Seminar Hall Booking System</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.1), transparent);
+            transform: rotate(45deg);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        .header h1 {
+            color: #4a5568;
+            font-size: 2.5em;
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Login Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.7);
+            backdrop-filter: blur(5px);
+        }
+
+        .modal-content {
+            background: linear-gradient(145deg, #ffffff, #f8fafc);
+            margin: 10% auto;
+            padding: 40px;
+            border-radius: 25px;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.3);
+            position: relative;
+            animation: modalSlide 0.5s ease-out;
+        }
+
+        @keyframes modalSlide {
+            from { transform: translateY(-50px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .close:hover { color: #333; }
+
+        /* Role Selection */
+        .role-selection {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .role-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            margin: 10px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.4);
+        }
+
+        .role-btn:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.6);
+        }
+
+        /* Dashboard */
+        .dashboard {
+            display: none;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 25px 50px rgba(0,0,0,0.2);
+        }
+
+        .stat-card h3 {
+            color: #667eea;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .stat-card p {
+            color: #4a5568;
+            font-size: 1.1em;
+        }
+
+        /* Calendar */
+        .calendar-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-btn {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+
+        .calendar-day {
+            padding: 15px;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+        }
+
+        .calendar-day:hover {
+            background: rgba(102, 126, 234, 0.1);
+            transform: scale(1.05);
+        }
+
+        .calendar-day.booked {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+            border-color: #ff5252;
+        }
+
+        .calendar-day.selected {
+            background: linear-gradient(45deg, #51cf66, #6de293);
+            color: white;
+            border-color: #40c057;
+        }
+
+        /* Booking Form */
+        .booking-form {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e2e8f0;
+            border-radius: 12px;
+            font-size: 16px;
+            transition: all 0.3s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .btn {
+            background: linear-gradient(45deg, #51cf66, #6de293);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 10px 30px rgba(81, 207, 102, 0.4);
+        }
+
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 35px rgba(81, 207, 102, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+
+        .btn-danger:hover {
+            box-shadow: 0 15px 35px rgba(255, 107, 107, 0.6);
+        }
+
+        /* Notifications */
+        .notification {
+            padding: 15px 20px;
+            margin: 20px 0;
+            border-radius: 12px;
+            font-weight: 500;
+            animation: slideIn 0.5s ease-out;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .notification.success {
+            background: linear-gradient(45deg, #51cf66, #6de293);
+            color: white;
+        }
+
+        .notification.error {
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            color: white;
+        }
+
+        /* Requests Table (Admin) */
+        .requests-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.1);
+        }
+
+        .requests-table th,
+        .requests-table td {
+            padding: 20px;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .requests-table th {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            font-weight: 600;
+        }
+
+        .status-pending { color: #ffa726; font-weight: bold; }
+        .status-approved { color: #51cf66; font-weight: bold; }
+        .status-rejected { color: #ff6b6b; font-weight: bold; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <div class="header">
+            <h1>🎓 Seminar Hall Booking System</h1>
+        </div>
+
+        <!-- Login Modal -->
+        <div id="loginModal" class="modal" style="display: block;">
+            <div class="modal-content">
+                <span class="close" onclick="closeLogin()">&times;</span>
+                <h2 style="text-align: center; margin-bottom: 30px; color: #4a5568;">Welcome! Choose your role</h2>
+                <div class="role-selection">
+                    <button class="role-btn" onclick="loginAs('student')">👨‍🎓 Student/Faculty</button>
+                    <button class="role-btn" onclick="loginAs('admin')">👨‍💼 Admin</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Dashboard -->
+        <div id="dashboard" class="dashboard">
+            <!-- Stats Cards -->
+            <div class="stats-grid" id="statsGrid">
+                <div class="stat-card">
+                    <h3 id="totalHalls">5</h3>
+                    <p>Total Halls</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="todayBookings">3</h3>
+                    <p>Today's Bookings</h3>
+                </div>
+                <div class="stat-card">
+                    <h3 id="pendingRequests">2</h3>
+                    <p>Pending Requests</p>
+                </div>
+                <div class="stat-card">
+                    <h3 id="hallUtilization">78%</h3>
+                    <p>Utilization Rate</p>
+                </div>
+            </div>
+
+            <!-- Calendar -->
+            <div class="calendar-container">
+                <div class="calendar-header">
+                    <button class="nav-btn" onclick="prevMonth()">‹ Prev</button>
+                    <h3 id="monthYear" style="color: #4a5568;">December 2025</h3>
+                    <button class="nav-btn" onclick="nextMonth()">Next ›</button>
+                </div>
+                <div class="calendar-grid" id="calendarGrid"></div>
+            </div>
+
+            <!-- User Dashboard -->
+            <div id="userDashboard">
+                <div class="booking-form">
+                    <h3 style="margin-bottom: 20px; color: #4a5568;">📅 Book a Seminar Hall</h3>
+                    <form id="bookingForm">
+                        <div class="form-group">
+                            <label>Hall Name</label>
+                            <select id="hallSelect">
+                                <option value="Hall A">Hall A (150 seats)</option>
+                                <option value="Hall B">Hall B (100 seats)</option>
+                                <option value="Hall C">Hall C (75 seats)</option>
+                                <option value="Hall D">Hall D (50 seats)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Date</label>
+                            <input type="date" id="bookingDate" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Start Time</label>
+                            <input type="time" id="startTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label>End Time</label>
+                            <input type="time" id="endTime" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Event Purpose</label>
+                            <textarea id="purpose" rows="3" placeholder="Describe your event..." required></textarea>
+                        </div>
+                        <button type="submit" class="btn">🚀 Submit Booking Request</button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Admin Dashboard -->
+            <div id="adminDashboard" class="hidden">
+                <div class="booking-form">
+                    <h3 style="margin-bottom: 20px; color: #4a5568;">📋 Pending Booking Requests</h3>
+                    <table class="requests-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Hall</th>
+                                <th>Date & Time</th>
+                                <th>Purpose</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="requestsTableBody">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global State
+        let currentUser = null;
+        let currentMonth = new Date().getMonth();
+        let currentYear = new Date().getFullYear();
+        let bookings = [
+            { id: 1, hall: 'Hall A', date: '2025-12-05', start: '10:00', end: '12:00', user: 'John Doe', purpose: 'Workshop', status: 'pending' },
+            { id: 2, hall: 'Hall B', date: '2025-12-10', start: '14:00', end: '16:00', user: 'Jane Smith', purpose: 'Seminar', status: 'approved' },
+            { id: 3, hall: 'Hall C', date: '2025-12-15', start: '09:00', end: '11:00', user: 'Admin Test', purpose: 'Meeting', status: 'rejected' }
+        ];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            setMinDate();
+            generateCalendar();
+            updateStats();
+        });
+
+        // Login Functions
+        function loginAs(role) {
+            currentUser = role;
+            document.getElementById('loginModal').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+            
+            if (role === 'admin') {
+                document.getElementById('userDashboard').classList.add('hidden');
+                document.getElementById('adminDashboard').classList.remove('hidden');
+                loadAdminRequests();
+            } else {
+                document.getElementById('adminDashboard').classList.add('hidden');
+                document.getElementById('userDashboard').classList.remove('hidden');
+            }
+        }
+
+        function closeLogin() {
+            document.getElementById('loginModal').style.display = 'none';
+        }
+
+        // Calendar Functions
+        function generateCalendar() {
+            const calendarGrid = document.getElementById('calendarGrid');
+            const monthYear = document.getElementById('monthYear');
+            const date = new Date(currentYear, currentMonth, 1);
+            
+            monthYear.textContent = date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            
+            // Day headers
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            calendarGrid.innerHTML = '';
+            
+            days.forEach(day => {
+                const dayEl = document.createElement('div');
+                dayEl.textContent = day;
+                dayEl.style.fontWeight = 'bold';
+                dayEl.style.color = '#667eea';
+                calendarGrid.appendChild(dayEl);
+            });
+
+            // Calendar days
+            const firstDay = date.getDay();
+            const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+
+            // Empty slots
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                calendarGrid.appendChild(empty);
+            }
+
+            // Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dayEl = document.createElement('div');
+                dayEl.className = 'calendar-day';
+                dayEl.textContent = day;
+                dayEl.onclick = () => selectDate(currentYear, currentMonth, day);
+                
+                // Check if booked
+                const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const hasBooking = bookings.some(b => b.date === dateStr);
+                if (hasBooking) {
+                    dayEl.classList.add('booked');
+                }
+                
+                calendarGrid.appendChild(dayEl);
+            }
+        }
+
+        function prevMonth() {
+            currentMonth--;
+            if (currentMonth < 0) {
+                currentMonth = 11;
+                currentYear--;
+            }
+            generateCalendar();
+        }
+
+        function nextMonth() {
+            currentMonth++;
+            if (currentMonth > 11) {
+                currentMonth = 0;
+                currentYear++;
+            }
+            generateCalendar();
+        }
+
+        function selectDate(year, month, day) {
+            document.querySelectorAll('.calendar-day').forEach(d => d.classList.remove('selected'));
+            const dateStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+            document.getElementById('bookingDate').value = dateStr;
+            
+            // Highlight selected day
+            const selectedDay = document.querySelector(`.calendar-day:nth-child(${7 + day})`);
+            if (selectedDay) selectedDay.classList.add('selected');
+        }
+
+        function setMinDate() {
+            const today = new Date().toISOString().split('T')[0];
+            document.getElementById('bookingDate').min = today;
+        }
+
+        // Booking Form
+        document.getElementById('bookingForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const formData = {
+                hall: document.getElementById('hallSelect').value,
+                date: document.getElementById('bookingDate').value,
+                start: document.getElementById('startTime').value,
+                end: document.getElementById('endTime').value,
+                purpose: document.getElementById('purpose').value,
+                user: 'Current User',
+                status: 'pending'
+            };
+
+            // Conflict detection
+            const conflict = bookings.find(b => 
+                b.hall === formData.hall && 
+                b.date === formData.date &&
+                ((formData.start >= b.start && formData.start < b.end) ||
+                 (formData.end > b.start && formData.end <= b.end) ||
+                 (formData.start <= b.start && formData.end >= b.end))
+            );
+
+            if (conflict) {
+                showNotification('❌ Conflict detected! Hall is already booked for this time.', 'error');
+                return;
+            }
+
+            // Add booking
+            const newBooking = { ...formData, id: Date.now() };
+            bookings.push(newBooking);
+            
+            showNotification('✅ Booking request submitted successfully! Awaiting admin approval.', 'success');
+            this.reset();
+            updateStats();
+            
+            if (currentUser === 'admin') {
+                loadAdminRequests();
+            }
+        });
+
+        // Admin Functions
+        function loadAdminRequests() {
+            const tbody = document.getElementById('requestsTableBody');
+            tbody.innerHTML = '';
+            
+            bookings.filter(b => b.status === 'pending').forEach(booking => {
+                const row = tbody.insertRow();
+                row.innerHTML = `
+                    <td>${booking.user}</td>
+                    <td>${booking.hall}</td>
+                    <td>${booking.date} ${booking.start}-${booking.end}</td>
+                    <td>${booking.purpose}</td>
+                    <td><span class="status-pending">Pending</span></td>
+                    <td>
+                        <button class="btn" style="padding: 8px 16px; font-size: 14px;" onclick="approveBooking(${booking.id})">✅ Approve</button>
+                        <button class="btn btn-danger" style="padding: 8px 16px; font-size: 14px;" onclick="rejectBooking(${booking.id})">❌ Reject</button>
+                    </td>
+                `;
+            });
+        }
+
+        function approveBooking(id) {
+            const booking = bookings.find(b => b.id === id);
+            if (booking) {
+                booking.status = 'approved';
+                showNotification('✅ Booking approved!', 'success');
+                updateStats();
+                loadAdminRequests();
+            }
+        }
+
+        function rejectBooking(id) {
+            const booking = bookings.find(b => b.id === id);
+            if (booking) {
+                booking.status = 'rejected';
+                showNotification('❌ Booking rejected!', 'error');
+                updateStats();
+                loadAdminRequests();
+            }
+        }
+
+        // Stats Update
+        function updateStats() {
+            document.getElementById('todayBookings').textContent = bookings.filter(b => {
+                const today = new Date().toISOString().split('T')[0];
+                return b.date === today;
+            }).length;
+
+            document.getElementById('pendingRequests').textContent = bookings.filter(b => b.status === 'pending').length;
+        }
+
+        // Notifications
+        function showNotification(message, type) {
+            const notification = document.createElement('div');
+            notification.className = `notification ${type}`;
+            notification.textContent = message;
+            document.querySelector('.container').appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
+        }
+    </script>
+</body>
+</html>
